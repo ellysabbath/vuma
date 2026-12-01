@@ -1,103 +1,63 @@
+
 import React, { useEffect, useState } from 'react';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
 
-// ==================== NEWS SKELETON (DATA ONLY) ====================
-const NewsSkeleton = ({ count = 6 }) => {
-  const items = Array.from({ length: count });
-
+// ==================== NEWS LOADER ====================
+const NewsLoader = () => {
   return (
-    <div style={{
-      display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
-      gap: '2rem'
-    }}>
-      {items.map((_, idx) => (
-        <div
-          key={idx}
-          className="news-skeleton-card"
+    <div
+      style={{
+        minHeight: '350px',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '1rem',
+        background: 'white',
+        borderRadius: '16px',
+        border: '1px solid #e2e8f0',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+      }}
+    >
+      <div
+        style={{
+          width: '48px',
+          height: '48px',
+          border: '4px solid #e2e8f0',
+          borderTop: '4px solid #0B3B2F',
+          borderRight: '4px solid #F9C74F',
+          borderRadius: '50%',
+          animation: 'newsSpin 0.8s linear infinite',
+        }}
+      />
+
+      <div style={{ textAlign: 'center' }}>
+        <p
           style={{
-            background: 'white',
-            borderRadius: '16px',
-            overflow: 'hidden',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-            border: '1px solid #e2e8f0',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            animation: `skeletonFadeIn 0.5s ease ${idx * 0.08}s both`
+            margin: 0,
+            color: '#0B3B2F',
+            fontSize: '0.9rem',
+            fontWeight: 600,
           }}
         >
-          {/* Image placeholder */}
-          <div
-            className="skeleton-block"
-            style={{ height: '240px', width: '100%', borderRadius: 0 }}
-          />
+          Loading news...
+        </p>
 
-          {/* Content */}
-          <div style={{ padding: '1.25rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
-            {/* Meta row */}
-            <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.75rem' }}>
-              <div className="skeleton-block" style={{ height: '10px', width: '80px', borderRadius: '5px' }} />
-              <div className="skeleton-block" style={{ height: '10px', width: '60px', borderRadius: '5px' }} />
-            </div>
-
-            {/* Title (2 lines) */}
-            <div className="skeleton-block" style={{ height: '16px', width: '100%', borderRadius: '6px', marginBottom: '8px' }} />
-            <div className="skeleton-block" style={{ height: '16px', width: '75%', borderRadius: '6px', marginBottom: '14px' }} />
-
-            {/* Excerpt (3 lines) */}
-            <div className="skeleton-block" style={{ height: '10px', width: '100%', borderRadius: '5px', marginBottom: '6px' }} />
-            <div className="skeleton-block" style={{ height: '10px', width: '95%', borderRadius: '5px', marginBottom: '6px' }} />
-            <div className="skeleton-block" style={{ height: '10px', width: '60%', borderRadius: '5px', marginBottom: '16px' }} />
-
-            {/* Footer */}
-            <div style={{
-              marginTop: 'auto',
-              paddingTop: '0.75rem',
-              borderTop: '1px solid #e2e8f0',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center'
-            }}>
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
-                <div className="skeleton-block" style={{ height: '10px', width: '40px', borderRadius: '5px' }} />
-                <div className="skeleton-block" style={{ height: '10px', width: '40px', borderRadius: '5px' }} />
-              </div>
-              <div className="skeleton-block" style={{ height: '10px', width: '80px', borderRadius: '5px' }} />
-            </div>
-          </div>
-        </div>
-      ))}
-
-      <style>{`
-        @keyframes skeletonFadeIn {
-          from { opacity: 0; transform: translateY(15px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes skeletonShimmer {
-          0% { background-position: -500px 0; }
-          100% { background-position: 500px 0; }
-        }
-        .skeleton-block {
-          background: linear-gradient(
-            90deg,
-            #eef2f0 0%,
-            #e2e9e5 20%,
-            #f5f8f6 40%,
-            #eef2f0 60%,
-            #eef2f0 100%
-          );
-          background-size: 1000px 100%;
-          animation: skeletonShimmer 1.6s infinite linear;
-          display: block;
-        }
-      `}</style>
+        <p
+          style={{
+            margin: '0.4rem 0 0',
+            color: '#94a3b8',
+            fontSize: '0.75rem',
+          }}
+        >
+          Please wait while we fetch the latest news.
+        </p>
+      </div>
     </div>
   );
 };
-// ==================== END NEWS SKELETON ====================
-
+// ==================== END NEWS LOADER ====================
 
 const News = () => {
   const [news, setNews] = useState([]);
@@ -112,18 +72,32 @@ const News = () => {
   const API_BASE_URL = 'https://vuma.pythonanywhere.com/api';
   const MEDIA_BASE_URL = 'https://vuma.pythonanywhere.com';
 
+  // ==================== INITIALIZATION ====================
   useEffect(() => {
-    AOS.init({ duration: 800, once: false });
+    AOS.init({
+      duration: 800,
+      once: false,
+    });
+
     fetchNews();
+
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
   }, []);
 
+  // ==================== FETCH NEWS ====================
   const fetchNews = async () => {
     setLoading(true);
     setError('');
+
     try {
       const response = await fetch(`${API_BASE_URL}/news/`);
 
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
       const data = await response.json();
 
       if (data.success && Array.isArray(data.data)) {
@@ -135,6 +109,8 @@ const News = () => {
       } else {
         setNews([]);
       }
+
+      setVisibleCount(6);
     } catch (error) {
       console.error('Error fetching news:', error);
       setError('Network error. Please check your connection.');
@@ -143,11 +119,17 @@ const News = () => {
     }
   };
 
+  // ==================== GET IMAGE URL ====================
   const getImageUrl = (post) => {
-    if (post.image_base64 && post.image_base64 !== 'null' && post.image_base64 !== '') {
+    if (
+      post.image_base64 &&
+      post.image_base64 !== 'null' &&
+      post.image_base64 !== ''
+    ) {
       if (post.image_base64.startsWith('data:image')) {
         return post.image_base64;
       }
+
       return `data:image/jpeg;base64,${post.image_base64}`;
     }
 
@@ -155,9 +137,11 @@ const News = () => {
       if (post.image.startsWith('http')) {
         return post.image;
       }
+
       if (post.image.startsWith('/')) {
         return `${MEDIA_BASE_URL}${post.image}`;
       }
+
       return `${MEDIA_BASE_URL}/media/${post.image}`;
     }
 
@@ -165,48 +149,86 @@ const News = () => {
       if (post.image_url.startsWith('http')) {
         return post.image_url;
       }
+
       return `${MEDIA_BASE_URL}${post.image_url}`;
     }
 
     return null;
   };
 
+  // ==================== HANDLE IMAGE ERROR ====================
   const handleImageError = (postId) => {
     if (!imageErrors[postId]) {
-      setImageErrors(prev => ({ ...prev, [postId]: true }));
+      setImageErrors((prev) => ({
+        ...prev,
+        [postId]: true,
+      }));
     }
   };
 
+  // ==================== GET INITIALS ====================
   const getInitials = (title) => {
     if (!title) return 'N';
-    return title.split(' ').slice(0, 2).map(word => word[0]).join('').toUpperCase();
+
+    return title
+      .split(' ')
+      .slice(0, 2)
+      .map((word) => word[0])
+      .join('')
+      .toUpperCase();
   };
 
+  // ==================== GET RANDOM COLOR ====================
   const getRandomColor = (id) => {
-    const colors = ['#0B3B2F', '#1a5c48', '#2b7a5c', '#F9C74F', '#f8b500', '#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#ef4444'];
-    return colors[id % colors.length];
+    const colors = [
+      '#0B3B2F',
+      '#1a5c48',
+      '#2b7a5c',
+      '#F9C74F',
+      '#f8b500',
+      '#3b82f6',
+      '#10b981',
+      '#8b5cf6',
+      '#f59e0b',
+      '#ef4444',
+    ];
+
+    return colors[Number(id) % colors.length] || colors[0];
   };
 
+  // ==================== FORMAT DATE ====================
   const formatDate = (dateString) => {
     if (!dateString) return 'Date TBA';
+
     try {
-      if (dateString.match(/^[A-Za-z]+ \d{4}$/)) {
+      if (/^[A-Za-z]+ \d{4}$/.test(dateString)) {
         return dateString;
       }
+
       const date = new Date(dateString);
+
+      if (Number.isNaN(date.getTime())) {
+        return dateString;
+      }
+
       return date.toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'long',
-        day: 'numeric'
+        day: 'numeric',
       });
     } catch {
       return dateString;
     }
   };
 
+  // ==================== HANDLE LIKE ====================
   const handleLike = async (id, e) => {
     e.stopPropagation();
+
+    if (liking) return;
+
     setLiking(true);
+
     try {
       const response = await fetch(`${API_BASE_URL}/news/${id}/like/`, {
         method: 'POST',
@@ -214,16 +236,23 @@ const News = () => {
           'Content-Type': 'application/json',
         },
       });
+
       const data = await response.json();
+
       if (data.success) {
-        setNews(prevNews =>
-          prevNews.map(item =>
-            item.id === id ? { ...item, likes: data.likes } : item
+        setNews((prevNews) =>
+          prevNews.map((item) =>
+            item.id === id
+              ? { ...item, likes: data.likes }
+              : item
           )
         );
-        if (selectedPost && selectedPost.id === id) {
-          setSelectedPost({ ...selectedPost, likes: data.likes });
-        }
+
+        setSelectedPost((prev) =>
+          prev && prev.id === id
+            ? { ...prev, likes: data.likes }
+            : prev
+        );
       }
     } catch (error) {
       console.error('Error liking news:', error);
@@ -232,6 +261,7 @@ const News = () => {
     }
   };
 
+  // ==================== OPEN MODAL ====================
   const openModal = async (post) => {
     setSelectedPost(post);
     setShowModal(true);
@@ -239,12 +269,21 @@ const News = () => {
 
     try {
       const response = await fetch(`${API_BASE_URL}/news/${post.id}/`);
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
       const data = await response.json();
-      if (data.success) {
+
+      if (data.success && data.data) {
         setSelectedPost(data.data);
-        setNews(prevNews =>
-          prevNews.map(item =>
-            item.id === post.id ? { ...item, views: data.data.views } : item
+
+        setNews((prevNews) =>
+          prevNews.map((item) =>
+            item.id === post.id
+              ? { ...item, views: data.data.views }
+              : item
           )
         );
       }
@@ -253,49 +292,103 @@ const News = () => {
     }
   };
 
+  // ==================== CLOSE MODAL ====================
   const closeModal = () => {
     setShowModal(false);
     setSelectedPost(null);
     document.body.style.overflow = 'unset';
   };
 
+  // ==================== LOAD MORE ====================
   const loadMore = () => {
-    setVisibleCount(prev => Math.min(prev + 6, news.length));
+    setVisibleCount((prev) => Math.min(prev + 6, news.length));
   };
 
   const displayedPosts = news.slice(0, visibleCount);
   const hasMore = visibleCount < news.length;
 
+  // ==================== SOCIAL SHARING ====================
   const shareOnSocial = (platform, title) => {
     const url = window.location.href;
     let shareUrl = '';
-    switch(platform) {
+
+    switch (platform) {
       case 'facebook':
         shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
         break;
+
       case 'twitter':
         shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`;
         break;
+
       case 'linkedin':
         shareUrl = `https://www.linkedin.com/shareArticle?mini=true&url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`;
         break;
+
       case 'whatsapp':
         shareUrl = `https://wa.me/?text=${encodeURIComponent(title + ' ' + url)}`;
         break;
+
       default:
         return;
     }
+
     window.open(shareUrl, '_blank', 'width=600,height=400');
   };
 
   // ==================== ERROR STATE ====================
   if (error) {
     return (
-      <div style={{ paddingTop: '70px', minHeight: '100vh', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ textAlign: 'center', background: 'white', padding: '2rem', borderRadius: '16px', maxWidth: '400px' }}>
-          <i className="fas fa-exclamation-circle" style={{ fontSize: '3rem', color: '#ef4444' }}></i>
-          <p style={{ marginTop: '1rem', color: '#64748b' }}>{error}</p>
-          <button onClick={fetchNews} style={{ marginTop: '1rem', background: '#0B3B2F', color: 'white', border: 'none', padding: '0.5rem 1.5rem', borderRadius: '30px', cursor: 'pointer' }}>
+      <div
+        style={{
+          paddingTop: '70px',
+          minHeight: '100vh',
+          background: '#f8fafc',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '2rem',
+        }}
+      >
+        <div
+          style={{
+            textAlign: 'center',
+            background: 'white',
+            padding: '2rem',
+            borderRadius: '16px',
+            maxWidth: '400px',
+            width: '100%',
+          }}
+        >
+          <i
+            className="fas fa-exclamation-circle"
+            style={{
+              fontSize: '3rem',
+              color: '#ef4444',
+            }}
+          />
+
+          <p
+            style={{
+              marginTop: '1rem',
+              color: '#64748b',
+            }}
+          >
+            {error}
+          </p>
+
+          <button
+            onClick={fetchNews}
+            style={{
+              marginTop: '1rem',
+              background: '#0B3B2F',
+              color: 'white',
+              border: 'none',
+              padding: '0.5rem 1.5rem',
+              borderRadius: '30px',
+              cursor: 'pointer',
+            }}
+          >
             Try Again
           </button>
         </div>
@@ -304,35 +397,102 @@ const News = () => {
   }
 
   return (
-    <div style={{ paddingTop: '70px', background: '#f8fafc' }}>
-      {/* ==================== THIN HEADER (ALWAYS VISIBLE) ==================== */}
-      <div style={{
-        background: 'white',
-        borderBottom: '1px solid #e2e8f0',
-        padding: '1rem 2rem',
-        position: 'sticky',
-        top: '70px',
-        zIndex: 100,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
-      }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+    <div
+      style={{
+        paddingTop: '70px',
+        background: '#f8fafc',
+        minHeight: '100vh',
+      }}
+    >
+      {/* ==================== THIN HEADER ==================== */}
+      <div
+        style={{
+          background: 'white',
+          borderBottom: '1px solid #e2e8f0',
+          padding: '1rem 2rem',
+          position: 'sticky',
+          top: '70px',
+          zIndex: 100,
+          boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+        }}
+      >
+        <div
+          style={{
+            maxWidth: '1200px',
+            margin: '0 auto',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '1rem',
+            }}
+          >
             <div>
-              <h1 style={{ fontSize: '1.25rem', fontWeight: 600, color: '#0B3B2F', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <i className="fas fa-newspaper" style={{ color: '#F9C74F' }}></i>
+              <h1
+                style={{
+                  fontSize: '1.25rem',
+                  fontWeight: 600,
+                  color: '#0B3B2F',
+                  margin: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                }}
+              >
+                <i
+                  className="fas fa-newspaper"
+                  style={{ color: '#F9C74F' }}
+                />
+
                 News & Stories
               </h1>
-              <p style={{ fontSize: '0.75rem', color: '#64748b', margin: '0.25rem 0 0 0' }}>
-                {loading ? 'Loading articles...' : `${news.length} article${news.length !== 1 ? 's' : ''} available`}
+
+              <p
+                style={{
+                  fontSize: '0.75rem',
+                  color: '#64748b',
+                  margin: '0.25rem 0 0 0',
+                }}
+              >
+                {loading
+                  ? 'Loading articles...'
+                  : `${news.length} article${news.length !== 1 ? 's' : ''} available`}
               </p>
             </div>
-            <div style={{ display: 'flex', gap: '1rem' }}>
-              <span style={{ fontSize: '0.7rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                <i className="far fa-eye"></i>
+
+            <div
+              style={{
+                display: 'flex',
+                gap: '1rem',
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '0.7rem',
+                  color: '#64748b',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                }}
+              >
+                <i className="far fa-eye" />
                 Views
               </span>
-              <span style={{ fontSize: '0.7rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                <i className="far fa-heart"></i>
+
+              <span
+                style={{
+                  fontSize: '0.7rem',
+                  color: '#64748b',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                }}
+              >
+                <i className="far fa-heart" />
                 Likes
               </span>
             </div>
@@ -340,22 +500,54 @@ const News = () => {
         </div>
       </div>
 
-      {/* ==================== NEWS GRID (SKELETON OR DATA) ==================== */}
-      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem' }}>
+      {/* ==================== NEWS GRID ==================== */}
+      <div
+        style={{
+          maxWidth: '1200px',
+          margin: '0 auto',
+          padding: '2rem',
+        }}
+      >
         {loading ? (
-          <NewsSkeleton count={6} />
+          <NewsLoader />
         ) : news.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '4rem', background: 'white', borderRadius: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-            <i className="fas fa-newspaper" style={{ fontSize: '3rem', color: '#cbd5e1' }}></i>
-            <p style={{ marginTop: '1rem', color: '#64748b' }}>No news articles available at the moment.</p>
+          /* ==================== EMPTY STATE ==================== */
+          <div
+            style={{
+              textAlign: 'center',
+              padding: '4rem',
+              background: 'white',
+              borderRadius: '20px',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+            }}
+          >
+            <i
+              className="fas fa-newspaper"
+              style={{
+                fontSize: '3rem',
+                color: '#cbd5e1',
+              }}
+            />
+
+            <p
+              style={{
+                marginTop: '1rem',
+                color: '#64748b',
+              }}
+            >
+              No news articles available at the moment.
+            </p>
           </div>
         ) : (
           <>
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
-              gap: '2rem'
-            }}>
+            {/* ==================== NEWS CARDS ==================== */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 350px), 1fr))',
+                gap: '2rem',
+              }}
+            >
               {displayedPosts.map((post, idx) => {
                 const imageUrl = getImageUrl(post);
                 const showFallback = imageErrors[post.id] || !imageUrl;
@@ -363,118 +555,247 @@ const News = () => {
                 const bgColor = getRandomColor(post.id);
 
                 return (
-                  <div key={post.id} data-aos="fade-up" data-aos-delay={idx * 100} style={{
-                    background: 'white',
-                    borderRadius: '16px',
-                    overflow: 'hidden',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                    transition: 'all 0.3s ease',
-                    cursor: 'pointer',
-                    border: '1px solid #e2e8f0',
-                    height: '100%',
-                    display: 'flex',
-                    flexDirection: 'column'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-4px)';
-                    e.currentTarget.style.boxShadow = '0 12px 24px rgba(0,0,0,0.1)';
-                    e.currentTarget.style.borderColor = '#F9C74F';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.05)';
-                    e.currentTarget.style.borderColor = '#e2e8f0';
-                  }}
-                  onClick={() => openModal(post)}>
-
-                    <div style={{ height: '240px', overflow: 'hidden', background: '#f1f5f9', position: 'relative' }}>
+                  <div
+                    key={post.id}
+                    data-aos="fade-up"
+                    data-aos-delay={idx * 100}
+                    style={{
+                      background: 'white',
+                      borderRadius: '16px',
+                      overflow: 'hidden',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                      transition: 'all 0.3s ease',
+                      cursor: 'pointer',
+                      border: '1px solid #e2e8f0',
+                      height: '100%',
+                      display: 'flex',
+                      flexDirection: 'column',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-4px)';
+                      e.currentTarget.style.boxShadow =
+                        '0 12px 24px rgba(0,0,0,0.1)';
+                      e.currentTarget.style.borderColor = '#F9C74F';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'translateY(0)';
+                      e.currentTarget.style.boxShadow =
+                        '0 1px 3px rgba(0,0,0,0.05)';
+                      e.currentTarget.style.borderColor = '#e2e8f0';
+                    }}
+                    onClick={() => openModal(post)}
+                  >
+                    {/* NEWS IMAGE */}
+                    <div
+                      style={{
+                        height: '240px',
+                        overflow: 'hidden',
+                        background: '#f1f5f9',
+                        position: 'relative',
+                      }}
+                    >
                       {!showFallback && imageUrl ? (
                         <img
                           src={imageUrl}
-                          alt={post.title}
-                          style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#f1f5f9' }}
+                          alt={post.title || 'News'}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'contain',
+                            background: '#f1f5f9',
+                          }}
                           onError={() => handleImageError(post.id)}
                         />
                       ) : (
-                        <div style={{
-                          width: '100%',
-                          height: '100%',
-                          background: `linear-gradient(135deg, ${bgColor}, ${bgColor}dd)`,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexDirection: 'column'
-                        }}>
-                          <i className="fas fa-newspaper" style={{ fontSize: '3rem', color: 'white', opacity: 0.8 }}></i>
-                          <span style={{ fontSize: '0.9rem', color: 'white', marginTop: '0.5rem', fontWeight: 600 }}>{initials}</span>
+                        <div
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            background: `linear-gradient(135deg, ${bgColor}, ${bgColor}dd)`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexDirection: 'column',
+                          }}
+                        >
+                          <i
+                            className="fas fa-newspaper"
+                            style={{
+                              fontSize: '3rem',
+                              color: 'white',
+                              opacity: 0.8,
+                            }}
+                          />
+
+                          <span
+                            style={{
+                              fontSize: '0.9rem',
+                              color: 'white',
+                              marginTop: '0.5rem',
+                              fontWeight: 600,
+                            }}
+                          >
+                            {initials}
+                          </span>
                         </div>
                       )}
                     </div>
 
-                    <div style={{ padding: '1.25rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: '0.7rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                          <i className="far fa-calendar-alt" style={{ color: '#F9C74F' }}></i>
+                    {/* NEWS CONTENT */}
+                    <div
+                      style={{
+                        padding: '1.25rem',
+                        flex: 1,
+                        display: 'flex',
+                        flexDirection: 'column',
+                      }}
+                    >
+                      {/* META */}
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.75rem',
+                          marginBottom: '0.5rem',
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '0.7rem',
+                            color: '#64748b',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.3rem',
+                          }}
+                        >
+                          <i
+                            className="far fa-calendar-alt"
+                            style={{ color: '#F9C74F' }}
+                          />
+
                           {formatDate(post.date)}
                         </span>
+
                         {post.read_time && (
-                          <span style={{ fontSize: '0.7rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                            <i className="far fa-clock" style={{ color: '#F9C74F' }}></i>
+                          <span
+                            style={{
+                              fontSize: '0.7rem',
+                              color: '#64748b',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.3rem',
+                            }}
+                          >
+                            <i
+                              className="far fa-clock"
+                              style={{ color: '#F9C74F' }}
+                            />
+
                             {post.read_time}
                           </span>
                         )}
                       </div>
 
-                      <h3 style={{
-                        color: '#0B3B2F',
-                        margin: '0 0 0.5rem 0',
-                        fontSize: '1rem',
-                        fontWeight: 700,
-                        lineHeight: '1.4',
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden'
-                      }}>
+                      {/* TITLE */}
+                      <h3
+                        style={{
+                          color: '#0B3B2F',
+                          margin: '0 0 0.5rem 0',
+                          fontSize: '1rem',
+                          fontWeight: 700,
+                          lineHeight: '1.4',
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}
+                      >
                         {post.title}
                       </h3>
 
-                      <p style={{
-                        color: '#475569',
-                        marginBottom: '1rem',
-                        fontSize: '0.8rem',
-                        lineHeight: '1.5',
-                        flex: 1,
-                        display: '-webkit-box',
-                        WebkitLineClamp: 3,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden'
-                      }}>
-                        {post.excerpt || (post.content ? post.content.substring(0, 120) + '...' : 'No description available')}
+                      {/* EXCERPT */}
+                      <p
+                        style={{
+                          color: '#475569',
+                          marginBottom: '1rem',
+                          fontSize: '0.8rem',
+                          lineHeight: '1.5',
+                          flex: 1,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 3,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {post.excerpt ||
+                          (post.content
+                            ? post.content.substring(0, 120) + '...'
+                            : 'No description available')}
                       </p>
 
-                      <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        marginTop: '0.5rem',
-                        paddingTop: '0.75rem',
-                        borderTop: '1px solid #e2e8f0'
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                          <span style={{ fontSize: '0.7rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                            <i className="far fa-eye"></i>
+                      {/* CARD FOOTER */}
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          marginTop: '0.5rem',
+                          paddingTop: '0.75rem',
+                          borderTop: '1px solid #e2e8f0',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.75rem',
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '0.7rem',
+                              color: '#64748b',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.3rem',
+                            }}
+                          >
+                            <i className="far fa-eye" />
                             {post.views || 0}
                           </span>
-                          <span style={{ fontSize: '0.7rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                            <i className="far fa-heart"></i>
+
+                          <span
+                            style={{
+                              fontSize: '0.7rem',
+                              color: '#64748b',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.3rem',
+                            }}
+                          >
+                            <i className="far fa-heart" />
                             {post.likes || 0}
                           </span>
                         </div>
-                        <div style={{ fontSize: '0.7rem', color: '#F9C74F', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                          <i className="fas fa-eye"></i>
+
+                        <div
+                          style={{
+                            fontSize: '0.7rem',
+                            color: '#F9C74F',
+                            fontWeight: 500,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.3rem',
+                          }}
+                        >
+                          <i className="fas fa-eye" />
                           Read More
-                          <i className="fas fa-arrow-right" style={{ fontSize: '0.6rem' }}></i>
+
+                          <i
+                            className="fas fa-arrow-right"
+                            style={{ fontSize: '0.6rem' }}
+                          />
                         </div>
                       </div>
                     </div>
@@ -483,28 +804,42 @@ const News = () => {
               })}
             </div>
 
+            {/* ==================== LOAD MORE ==================== */}
             {hasMore && (
-              <div style={{ textAlign: 'center', marginTop: '3rem' }}>
-                <button onClick={loadMore} style={{
-                  background: '#F9C74F',
-                  border: 'none',
-                  padding: '0.6rem 1.5rem',
-                  borderRadius: '30px',
-                  fontWeight: 600,
-                  fontSize: '0.813rem',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease',
-                  color: '#0B3B2F'
+              <div
+                style={{
+                  textAlign: 'center',
+                  marginTop: '3rem',
                 }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'scale(1.05)';
-                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(249,199,79,0.3)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'scale(1)';
-                  e.currentTarget.style.boxShadow = 'none';
-                }}>
-                  <i className="fas fa-arrow-down" style={{ marginRight: '0.5rem' }}></i>
+              >
+                <button
+                  onClick={loadMore}
+                  style={{
+                    background: '#F9C74F',
+                    border: 'none',
+                    padding: '0.6rem 1.5rem',
+                    borderRadius: '30px',
+                    fontWeight: 600,
+                    fontSize: '0.813rem',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                    color: '#0B3B2F',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = 'scale(1.05)';
+                    e.currentTarget.style.boxShadow =
+                      '0 4px 12px rgba(249,199,79,0.3)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'scale(1)';
+                    e.currentTarget.style.boxShadow = 'none';
+                  }}
+                >
+                  <i
+                    className="fas fa-arrow-down"
+                    style={{ marginRight: '0.5rem' }}
+                  />
+
                   Load More
                 </button>
               </div>
@@ -513,54 +848,111 @@ const News = () => {
         )}
       </div>
 
-      {/* Modal — unchanged */}
+      {/* ==================== NEWS DETAIL MODAL ==================== */}
       {showModal && selectedPost && (
-        <div className="modal-overlay" onClick={closeModal} style={{
-          position: 'fixed',
-          top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0,0,0,0.9)',
-          backdropFilter: 'blur(12px)',
-          zIndex: 2000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '20px',
-          animation: 'fadeIn 0.3s ease'
-        }}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{
-            background: 'white',
-            borderRadius: '24px',
-            maxWidth: '650px',
-            width: '100%',
-            maxHeight: '85vh',
-            overflowY: 'auto',
-            position: 'relative',
-            animation: 'slideInUp 0.3s ease'
-          }}>
-            <div style={{ position: 'relative', height: '280px', overflow: 'hidden', background: '#f1f5f9' }}>
-              {getImageUrl(selectedPost) && !imageErrors[selectedPost.id] ? (
+        <div
+          className="modal-overlay"
+          onClick={closeModal}
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0,0,0,0.9)',
+            backdropFilter: 'blur(12px)',
+            zIndex: 2000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+            animation: 'fadeIn 0.3s ease',
+          }}
+        >
+          <div
+            className="modal-content"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: 'white',
+              borderRadius: '24px',
+              maxWidth: '650px',
+              width: '100%',
+              maxHeight: '85vh',
+              overflowY: 'auto',
+              position: 'relative',
+              animation: 'slideInUp 0.3s ease',
+            }}
+          >
+            {/* MODAL IMAGE */}
+            <div
+              style={{
+                position: 'relative',
+                height: '280px',
+                overflow: 'hidden',
+                background: '#f1f5f9',
+              }}
+            >
+              {getImageUrl(selectedPost) &&
+              !imageErrors[selectedPost.id] ? (
                 <img
                   src={getImageUrl(selectedPost)}
-                  alt={selectedPost.title}
-                  style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#f1f5f9' }}
+                  alt={selectedPost.title || 'News'}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'contain',
+                    background: '#f1f5f9',
+                  }}
                   onError={() => handleImageError(selectedPost.id)}
                 />
               ) : (
-                <div style={{
-                  width: '100%',
-                  height: '100%',
-                  background: `linear-gradient(135deg, ${getRandomColor(selectedPost.id)}, ${getRandomColor(selectedPost.id)}dd)`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexDirection: 'column'
-                }}>
-                  <i className="fas fa-newspaper" style={{ fontSize: '4rem', color: 'white', opacity: 0.8 }}></i>
-                  <span style={{ fontSize: '1rem', color: 'white', marginTop: '0.5rem', fontWeight: 600 }}>{getInitials(selectedPost.title)}</span>
+                <div
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    background: `linear-gradient(135deg, ${getRandomColor(selectedPost.id)}, ${getRandomColor(selectedPost.id)}dd)`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexDirection: 'column',
+                  }}
+                >
+                  <i
+                    className="fas fa-newspaper"
+                    style={{
+                      fontSize: '4rem',
+                      color: 'white',
+                      opacity: 0.8,
+                    }}
+                  />
+
+                  <span
+                    style={{
+                      fontSize: '1rem',
+                      color: 'white',
+                      marginTop: '0.5rem',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {getInitials(selectedPost.title)}
+                  </span>
                 </div>
               )}
-              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(0,0,0,0.5))' }} />
 
+              {/* IMAGE OVERLAY */}
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  background:
+                    'linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(0,0,0,0.5))',
+                }}
+              />
+
+              {/* CLOSE BUTTON */}
               <button
                 onClick={closeModal}
                 style={{
@@ -580,130 +972,383 @@ const News = () => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   zIndex: 10,
-                  transition: 'all 0.2s ease'
+                  transition: 'all 0.2s ease',
                 }}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(0,0,0,0.8)'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(0,0,0,0.6)'}
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.background = 'rgba(0,0,0,0.8)')
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.background = 'rgba(0,0,0,0.6)')
+                }
               >
-                <i className="fas fa-times"></i>
+                <i className="fas fa-times" />
               </button>
 
-              <div style={{ position: 'absolute', bottom: '20px', left: '20px', right: '20px', zIndex: 10 }}>
-                <span style={{
-                  display: 'inline-block',
-                  background: '#F9C74F',
-                  color: '#0B3B2F',
-                  padding: '0.2rem 0.75rem',
-                  borderRadius: '20px',
-                  fontSize: '0.65rem',
-                  fontWeight: 600,
-                  marginBottom: '0.5rem'
-                }}>
+              {/* MODAL TITLE */}
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: '20px',
+                  left: '20px',
+                  right: '20px',
+                  zIndex: 10,
+                }}
+              >
+                <span
+                  style={{
+                    display: 'inline-block',
+                    background: '#F9C74F',
+                    color: '#0B3B2F',
+                    padding: '0.2rem 0.75rem',
+                    borderRadius: '20px',
+                    fontSize: '0.65rem',
+                    fontWeight: 600,
+                    marginBottom: '0.5rem',
+                  }}
+                >
                   LATEST NEWS
                 </span>
-                <h2 style={{ color: 'white', margin: 0, fontSize: 'clamp(1.2rem, 4vw, 1.5rem)', fontWeight: 700 }}>
+
+                <h2
+                  style={{
+                    color: 'white',
+                    margin: 0,
+                    fontSize: 'clamp(1.2rem, 4vw, 1.5rem)',
+                    fontWeight: 700,
+                  }}
+                >
                   {selectedPost.title}
                 </h2>
               </div>
             </div>
 
+            {/* MODAL BODY */}
             <div style={{ padding: '1.25rem' }}>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '1rem',
-                flexWrap: 'wrap',
-                marginBottom: '1.25rem',
-                paddingBottom: '0.75rem',
-                borderBottom: '1px solid #e2e8f0'
-              }}>
-                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                  <i className="far fa-calendar-alt" style={{ marginRight: '0.3rem', color: '#F9C74F' }}></i>
+              {/* META INFORMATION */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '1rem',
+                  flexWrap: 'wrap',
+                  marginBottom: '1.25rem',
+                  paddingBottom: '0.75rem',
+                  borderBottom: '1px solid #e2e8f0',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: '0.75rem',
+                    color: '#64748b',
+                  }}
+                >
+                  <i
+                    className="far fa-calendar-alt"
+                    style={{
+                      marginRight: '0.3rem',
+                      color: '#F9C74F',
+                    }}
+                  />
+
                   {formatDate(selectedPost.date)}
                 </span>
+
                 {selectedPost.read_time && (
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                    <i className="far fa-clock" style={{ marginRight: '0.3rem', color: '#F9C74F' }}></i>
+                  <span
+                    style={{
+                      fontSize: '0.75rem',
+                      color: '#64748b',
+                    }}
+                  >
+                    <i
+                      className="far fa-clock"
+                      style={{
+                        marginRight: '0.3rem',
+                        color: '#F9C74F',
+                      }}
+                    />
+
                     {selectedPost.read_time}
                   </span>
                 )}
-                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                  <i className="far fa-eye" style={{ marginRight: '0.3rem', color: '#F9C74F' }}></i>
+
+                <span
+                  style={{
+                    fontSize: '0.75rem',
+                    color: '#64748b',
+                  }}
+                >
+                  <i
+                    className="far fa-eye"
+                    style={{
+                      marginRight: '0.3rem',
+                      color: '#F9C74F',
+                    }}
+                  />
+
                   {selectedPost.views || 0} views
                 </span>
+
+                {/* LIKE */}
                 <span
                   onClick={(e) => handleLike(selectedPost.id, e)}
                   style={{
                     fontSize: '0.75rem',
                     color: '#64748b',
-                    cursor: 'pointer',
+                    cursor: liking ? 'wait' : 'pointer',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '0.3rem'
+                    gap: '0.3rem',
+                    pointerEvents: liking ? 'none' : 'auto',
                   }}
                 >
-                  <i className={`fa${liking ? 's fa-spinner fa-spin' : 'r fa-heart'}`} style={{ color: liking ? '#F9C74F' : '#ef4444' }}></i>
+                  <i
+                    className={
+                      liking
+                        ? 'fas fa-spinner fa-spin'
+                        : 'far fa-heart'
+                    }
+                    style={{
+                      color: liking ? '#F9C74F' : '#ef4444',
+                    }}
+                  />
+
                   {selectedPost.likes || 0} likes
                 </span>
               </div>
 
+              {/* FULL STORY */}
               <div style={{ marginBottom: '1.25rem' }}>
-                <h3 style={{ color: '#0B3B2F', marginBottom: '0.5rem', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <i className="fas fa-info-circle" style={{ color: '#F9C74F' }}></i>
+                <h3
+                  style={{
+                    color: '#0B3B2F',
+                    marginBottom: '0.5rem',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                  }}
+                >
+                  <i
+                    className="fas fa-info-circle"
+                    style={{ color: '#F9C74F' }}
+                  />
+
                   Full Story
                 </h3>
-                <p style={{ color: '#475569', lineHeight: '1.6', fontSize: '0.85rem' }}>
+
+                <p
+                  style={{
+                    color: '#475569',
+                    lineHeight: '1.6',
+                    fontSize: '0.85rem',
+                    whiteSpace: 'pre-wrap',
+                  }}
+                >
                   {selectedPost.content || 'No content available'}
                 </p>
               </div>
 
-              {selectedPost.key_highlights && selectedPost.key_highlights.length > 0 && (
-                <div style={{ marginBottom: '1.25rem', background: '#f8fafc', padding: '0.75rem', borderRadius: '12px' }}>
-                  <h4 style={{ color: '#0B3B2F', marginBottom: '0.5rem', fontSize: '0.8rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <i className="fas fa-star" style={{ color: '#F9C74F' }}></i>
-                    Key Highlights
-                  </h4>
-                  <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                    {selectedPost.key_highlights.map((highlight, index) => (
-                      <li key={index} style={{ padding: '0.25rem 0', color: '#475569', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem' }}>
-                        <i className="fas fa-check-circle" style={{ color: '#10b981', fontSize: '0.65rem' }}></i>
-                        {highlight}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              {/* KEY HIGHLIGHTS */}
+              {selectedPost.key_highlights &&
+                selectedPost.key_highlights.length > 0 && (
+                  <div
+                    style={{
+                      marginBottom: '1.25rem',
+                      background: '#f8fafc',
+                      padding: '0.75rem',
+                      borderRadius: '12px',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#0B3B2F',
+                        marginBottom: '0.5rem',
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                      }}
+                    >
+                      <i
+                        className="fas fa-star"
+                        style={{ color: '#F9C74F' }}
+                      />
 
+                      Key Highlights
+                    </h4>
+
+                    <ul
+                      style={{
+                        listStyle: 'none',
+                        padding: 0,
+                        margin: 0,
+                      }}
+                    >
+                      {selectedPost.key_highlights.map(
+                        (highlight, index) => (
+                          <li
+                            key={index}
+                            style={{
+                              padding: '0.25rem 0',
+                              color: '#475569',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.5rem',
+                              fontSize: '0.75rem',
+                            }}
+                          >
+                            <i
+                              className="fas fa-check-circle"
+                              style={{
+                                color: '#10b981',
+                                fontSize: '0.65rem',
+                              }}
+                            />
+
+                            {highlight}
+                          </li>
+                        )
+                      )}
+                    </ul>
+                  </div>
+                )}
+
+              {/* SHARE ARTICLE */}
               <div style={{ marginBottom: '1rem' }}>
-                <h4 style={{ color: '#0B3B2F', marginBottom: '0.5rem', fontSize: '0.8rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <i className="fas fa-share-alt" style={{ color: '#F9C74F' }}></i>
+                <h4
+                  style={{
+                    color: '#0B3B2F',
+                    marginBottom: '0.5rem',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                  }}
+                >
+                  <i
+                    className="fas fa-share-alt"
+                    style={{ color: '#F9C74F' }}
+                  />
+
                   Share this article
                 </h4>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button onClick={() => shareOnSocial('facebook', selectedPost.title)} style={{ background: '#1877f2', border: 'none', width: '32px', height: '32px', borderRadius: '50%', color: 'white', cursor: 'pointer', transition: 'transform 0.2s ease' }}
-                  onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
-                  onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
-                    <i className="fab fa-facebook-f"></i>
+
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: '0.5rem',
+                  }}
+                >
+                  <button
+                    onClick={() =>
+                      shareOnSocial('facebook', selectedPost.title)
+                    }
+                    style={{
+                      background: '#1877f2',
+                      border: 'none',
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '50%',
+                      color: 'white',
+                      cursor: 'pointer',
+                      transition: 'transform 0.2s ease',
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.transform = 'scale(1.1)')
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.transform = 'scale(1)')
+                    }
+                  >
+                    <i className="fab fa-facebook-f" />
                   </button>
-                  <button onClick={() => shareOnSocial('twitter', selectedPost.title)} style={{ background: '#1da1f2', border: 'none', width: '32px', height: '32px', borderRadius: '50%', color: 'white', cursor: 'pointer', transition: 'transform 0.2s ease' }}
-                  onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
-                  onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
-                    <i className="fab fa-twitter"></i>
+
+                  <button
+                    onClick={() =>
+                      shareOnSocial('twitter', selectedPost.title)
+                    }
+                    style={{
+                      background: '#1da1f2',
+                      border: 'none',
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '50%',
+                      color: 'white',
+                      cursor: 'pointer',
+                      transition: 'transform 0.2s ease',
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.transform = 'scale(1.1)')
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.transform = 'scale(1)')
+                    }
+                  >
+                    <i className="fab fa-twitter" />
                   </button>
-                  <button onClick={() => shareOnSocial('linkedin', selectedPost.title)} style={{ background: '#0077b5', border: 'none', width: '32px', height: '32px', borderRadius: '50%', color: 'white', cursor: 'pointer', transition: 'transform 0.2s ease' }}
-                  onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
-                  onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
-                    <i className="fab fa-linkedin-in"></i>
+
+                  <button
+                    onClick={() =>
+                      shareOnSocial('linkedin', selectedPost.title)
+                    }
+                    style={{
+                      background: '#0077b5',
+                      border: 'none',
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '50%',
+                      color: 'white',
+                      cursor: 'pointer',
+                      transition: 'transform 0.2s ease',
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.transform = 'scale(1.1)')
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.transform = 'scale(1)')
+                    }
+                  >
+                    <i className="fab fa-linkedin-in" />
                   </button>
-                  <button onClick={() => shareOnSocial('whatsapp', selectedPost.title)} style={{ background: '#25D366', border: 'none', width: '32px', height: '32px', borderRadius: '50%', color: 'white', cursor: 'pointer', transition: 'transform 0.2s ease' }}
-                  onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
-                  onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
-                    <i className="fab fa-whatsapp"></i>
+
+                  <button
+                    onClick={() =>
+                      shareOnSocial('whatsapp', selectedPost.title)
+                    }
+                    style={{
+                      background: '#25D366',
+                      border: 'none',
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '50%',
+                      color: 'white',
+                      cursor: 'pointer',
+                      transition: 'transform 0.2s ease',
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.transform = 'scale(1.1)')
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.transform = 'scale(1)')
+                    }
+                  >
+                    <i className="fab fa-whatsapp" />
                   </button>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.75rem' }}>
+              {/* MODAL BUTTONS */}
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '0.75rem',
+                  marginTop: '0.75rem',
+                }}
+              >
                 <button
                   onClick={closeModal}
                   style={{
@@ -716,16 +1361,27 @@ const News = () => {
                     fontWeight: 500,
                     fontSize: '0.75rem',
                     cursor: 'pointer',
-                    transition: 'all 0.2s ease'
+                    transition: 'all 0.2s ease',
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.background = '#e2e8f0'}
-                  onMouseLeave={(e) => e.currentTarget.style.background = '#f1f5f9'}
+                  onMouseEnter={(e) =>
+                    (e.currentTarget.style.background = '#e2e8f0')
+                  }
+                  onMouseLeave={(e) =>
+                    (e.currentTarget.style.background = '#f1f5f9')
+                  }
                 >
-                  <i className="fas fa-times" style={{ marginRight: '0.4rem' }}></i>
+                  <i
+                    className="fas fa-times"
+                    style={{ marginRight: '0.4rem' }}
+                  />
+
                   Close
                 </button>
+
                 <button
-                  onClick={() => alert('Subscribe to our newsletter for more updates!')}
+                  onClick={() =>
+                    alert('Subscribe to our newsletter for more updates!')
+                  }
                   style={{
                     flex: 2,
                     background: '#F9C74F',
@@ -740,18 +1396,19 @@ const News = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '0.4rem'
+                    gap: '0.4rem',
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.transform = 'scale(1.02)';
-                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(249,199,79,0.3)';
+                    e.currentTarget.style.boxShadow =
+                      '0 4px 12px rgba(249,199,79,0.3)';
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.transform = 'scale(1)';
                     e.currentTarget.style.boxShadow = 'none';
                   }}
                 >
-                  <i className="fas fa-envelope"></i>
+                  <i className="fas fa-envelope" />
                   Subscribe
                 </button>
               </div>
@@ -760,25 +1417,60 @@ const News = () => {
         </div>
       )}
 
-      <style>{`
-        @keyframes fadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes slideInUp {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
+      {/* ==================== CSS ANIMATIONS ==================== */}
+      <style>
+        {`
+          @keyframes newsSpin {
+            to {
+              transform: rotate(360deg);
+            }
+          }
 
-        .modal-content::-webkit-scrollbar { width: 5px; }
-        .modal-content::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 3px; }
-        .modal-content::-webkit-scrollbar-thumb { background: #F9C74F; border-radius: 3px; }
+          @keyframes fadeIn {
+            from {
+              opacity: 0;
+            }
+            to {
+              opacity: 1;
+            }
+          }
 
-        @media (max-width: 768px) {
-          .modal-content { max-height: 90vh; }
-          .modal-content > div:first-child { height: 220px; }
-        }
-      `}</style>
+          @keyframes slideInUp {
+            from {
+              opacity: 0;
+              transform: translateY(20px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+
+          .modal-content::-webkit-scrollbar {
+            width: 5px;
+          }
+
+          .modal-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+          }
+
+          .modal-content::-webkit-scrollbar-thumb {
+            background: #F9C74F;
+            border-radius: 3px;
+          }
+
+          @media (max-width: 768px) {
+            .modal-content {
+              max-height: 90vh;
+            }
+
+            .modal-content > div:first-child {
+              height: 220px;
+            }
+          }
+        `}
+      </style>
     </div>
   );
 };
